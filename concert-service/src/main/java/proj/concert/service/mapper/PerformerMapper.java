@@ -1,6 +1,7 @@
 package proj.concert.service.mapper;
 
 import proj.concert.common.dto.PerformerDTO;
+import proj.concert.service.domain.Performer;
 
 public class PerformerMapper {
 

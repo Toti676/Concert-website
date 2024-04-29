@@ -3,7 +3,10 @@ package proj.concert.service.mapper;
 import proj.concert.common.dto.ConcertDTO;
 import proj.concert.service.domain.Concert;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.stream.Collectors;
 public class ConcertMapper {
 
@@ -26,7 +29,7 @@ public class ConcertMapper {
         concert.setTitle(dto.getTitle());
         concert.setImageName(dto.getImageName());
         concert.setBlurb(dto.getBlurb());
-        concert.setDates(new ArrayList<>(dto.getDates()));
+        concert.setDates(new HashSet<>(dto.getDates()));
         concert.setPerformers(dto.getPerformers().stream()
                 .map(PerformerMapper::toDomainModel)
                 .collect(Collectors.toList()));
