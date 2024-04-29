@@ -1,12 +1,23 @@
+//from the original project concert.java file
+
 package proj.concert.service.domain;
 
-import proj.concert.common.dto.PerformerDTO;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 
+import javax.persistence.*;
+
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
+
+// My added imports
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
-import java.util.HashSet;
+
 
 public class Concert {
 
@@ -86,5 +97,45 @@ public class Concert {
 
     public void addDates(LocalDateTime date) {
         this.dates.add(date);
+    }
+
+    @Override
+    public String toString() {
+        StringBuffer buffer = new StringBuffer();
+        buffer.append("Concert: id ");
+        buffer.append(id);
+        buffer.append(", title ");
+        buffer.append(title);
+        buffer.append(", image name ");
+        buffer.append(imgName);
+        buffer.append(", blurb ");
+        buffer.append(blurb);
+
+        //TODO: append dates and performers
+
+        return buffer.toString();
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        if (!(other instanceof Concert))
+            return false;
+        if (other == this)
+            return true;
+
+        Concert rhs = (Concert) other;
+        return new EqualsBuilder().
+                append(id, rhs.getId()).
+                append(title, rhs.getTitle()).
+                isEquals();
+    }
+
+    @Override
+    public int hashCode() {
+        return new HashCodeBuilder(17, 31).
+                append(getClass().getName()).
+                append(id).
+                append(title).
+                toHashCode();
     }
 }
