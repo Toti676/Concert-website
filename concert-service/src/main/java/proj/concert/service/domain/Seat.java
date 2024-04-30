@@ -10,7 +10,20 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
+@Entity
+@Table(name = "SEATS")
 public class Seat{
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY) // or another appropriate strategy
+	@Column(name = "ID")
+	private Long id;
+
+	@Column(name = "SEAT_NUMBER")
+	private String seatNumber;
+
+	@ManyToOne
+	@JoinColumn(name = "CONCERT_ID")
+	private Concert concert;
 	private boolean isBooked;
 	private LocalDateTime date;
 	private String label;
