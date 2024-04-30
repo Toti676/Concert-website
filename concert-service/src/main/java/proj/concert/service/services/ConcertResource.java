@@ -20,16 +20,13 @@ public class ConcertResource {
 
     @GET
     @Produces(MediaType.APPLICATION_JSON)
-    public Response retrieveAllConcerts() {
+    public Response getAllConcerts() {
         EntityManager em = PersistenceManager.instance().createEntityManager();
         try {
-            TypedQuery<Concert> query = em.createQuery("SELECT c FROM Concert c", Concert.class);
-            List<Concert> concerts = query.getResultList();
-
+            List<Concert> concerts = em.createQuery("SELECT c FROM Concert c", Concert.class).getResultList();
             List<ConcertDTO> concertDTOs = concerts.stream()
                     .map(ConcertMapper::toDTO)
                     .collect(Collectors.toList());
-
             return Response.ok(concertDTOs).build();
         } finally {
             em.close();
