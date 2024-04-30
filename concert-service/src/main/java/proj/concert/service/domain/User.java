@@ -3,12 +3,23 @@ package proj.concert.service.domain;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 
+import javax.persistence.*;
 import java.time.format.DateTimeFormatter;
 
+@Entity
+@Table(name = "USERS")
 public class User {
+    @Id
+    @Column(name = "ID")
     private Integer id;
+    @Column(name = "USERNAME")
     private String username;
+    @Column(name = "PASSWORD")
     private String password;
+
+    @Version
+    @Column(name = "VERSION")
+    private Integer version;
 
     public User(Integer id, String username, String password){
         this.id = id;
@@ -18,6 +29,10 @@ public class User {
 
     public User(String username, String password) {
         this(null, username, password);
+    }
+
+    public User() {
+
     }
 
     public Integer getId() {

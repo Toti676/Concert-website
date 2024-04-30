@@ -1,13 +1,25 @@
 package proj.concert.service.domain;
 
 import proj.concert.common.types.Genre;
+
+import javax.persistence.*;
 import java.util.Objects;
 
+@Entity
+@Table(name = "PERFORMERS")
 public class Performer {
+    @Id
+    @Column(name = "ID")
     private Long id;
+    @Column(name = "NAME")
     private String name;
+    @Column(name = "IMAGE_NAME")
     private String imgName;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "GENRE")
     private Genre genre;
+    @Column(name = "BLURB", length = 2000)
     private String blurb;
     public Performer(Long id, String name, String imgName, Genre genre, String blurb) {
         this.id = id;

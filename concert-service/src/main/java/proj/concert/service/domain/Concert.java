@@ -19,13 +19,29 @@ import java.util.ArrayList;
 import java.util.List;
 
 
+@Entity
+@Table(name = "CONCERTS")
 public class Concert {
 
+    @Id
+    @Column(name = "ID")
     private Long id;
+    @Column(name = "TITLE")
     private String title;
+    @Column(name = "IMAGE_NAME")
     private String imgName;
+    @Column(name = "BLURB", length = 2000)
     private String blurb;
+    @ElementCollection
+    @CollectionTable(name = "CONCERT_DATES", joinColumns = @JoinColumn(name = "CONCERT_ID"))
+    @Column(name = "DATE")
     private Set<LocalDateTime> dates = new HashSet<>();
+    @ManyToMany
+    @JoinTable(
+            name = "CONCERT_PERFORMER",
+            joinColumns = @JoinColumn(name = "CONCERT_ID", referencedColumnName = "ID"),
+            inverseJoinColumns = @JoinColumn(name = "PERFORMER_ID", referencedColumnName = "ID")
+    )
     private List<Performer> performers = new ArrayList<>();
 
     public Concert() {
