@@ -24,6 +24,7 @@ public class Seat{
 	@ManyToOne
 	@JoinColumn(name = "CONCERT_ID")
 	private Concert concert;
+	@Column(name = "IS_BOOKED")
 	private boolean isBooked;
 	private LocalDateTime date;
 	private String label;
@@ -40,7 +41,7 @@ public class Seat{
 	public Seat() {}
 
 	// Getters
-	public boolean getIsBooked() {
+	public boolean isBooked() {
 		return isBooked;
 	}
 

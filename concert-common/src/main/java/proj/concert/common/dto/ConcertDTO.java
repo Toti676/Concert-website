@@ -40,6 +40,15 @@ public class ConcertDTO {
         this.imageName = imageName;
         this.blrb = blurb;
     }
+    public ConcertDTO(Long id, String title, String imageName, String blurb, List<LocalDateTime> dates, List<PerformerDTO> performers) {
+        this.id = id;
+        this.title = title;
+        this.imageName = imageName;
+        this.blrb = blurb;
+        this.dates = dates != null ? new ArrayList<>(dates) : new ArrayList<>();
+        this.performers = performers != null ? new ArrayList<>(performers) : new ArrayList<>();
+    }
+
 
     public ConcertDTO(String title, String imageName) {
         this.title = title;
