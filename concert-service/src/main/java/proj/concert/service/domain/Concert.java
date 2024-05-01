@@ -126,8 +126,10 @@ public class Concert {
         buffer.append(imgName);
         buffer.append(", blurb ");
         buffer.append(blurb);
-
-        //TODO: append dates and performers
+        buffer.append(", dates ");
+        buffer.append(dates);
+        buffer.append(", performers ");
+        buffer.append(performers);
 
         return buffer.toString();
     }
