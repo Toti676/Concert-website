@@ -30,7 +30,7 @@ public class LoginServlet extends HttpServlet {
         LOGGER.info("LoginServlet: From user : " + username + ", " + password);
 
         UserDTO user = new UserDTO(username, password);
-
+        //System.out.println("Website:  " + Config.WEB_SERVICE_URI + "/login" );
         Client wsClient = ClientBuilder.newClient();
         try {
             Response wsResponse = wsClient.target(Config.WEB_SERVICE_URI + "/login")

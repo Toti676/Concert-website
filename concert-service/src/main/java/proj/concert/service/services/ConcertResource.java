@@ -3,9 +3,11 @@ package proj.concert.service.services;
 import proj.concert.common.dto.ConcertDTO;
 import proj.concert.common.dto.ConcertSummaryDTO;
 import proj.concert.common.dto.SeatDTO;
+import proj.concert.common.dto.UserDTO;
 import proj.concert.service.domain.Concert;
 
 import proj.concert.service.domain.Seat;
+import proj.concert.service.domain.User;
 import proj.concert.service.mapper.ConcertMapper;
 import proj.concert.service.mapper.PerformerMapper;
 
@@ -14,14 +16,20 @@ import javax.persistence.EntityManager;
 import javax.persistence.TypedQuery;
 import javax.ws.rs.*;
 import javax.ws.rs.core.MediaType;
+import javax.ws.rs.core.NewCookie;
 import javax.ws.rs.core.Response;
+import javax.ws.rs.core.StreamingOutput;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Path("/concerts")
 public class ConcertResource {
+    private static final HashMap<String, String> tokenStore = new HashMap<>();
 
     @GET
     @Produces(MediaType.APPLICATION_JSON)
@@ -117,6 +125,47 @@ public class ConcertResource {
             em.close();
         }
     }
+
+
+
+    @POST
+    @Path("/login")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response loginUser(UserDTO user) {
+        if (isValidUser(user.getUsername(), user.getPassword())) {
+            String token = generateToken(user.getUsername());
+            tokenStore.put(token, user.getUsername());
+
+
+            NewCookie authCookie = new NewCookie("auth", token, "/", null, "Auth Cookie", NewCookie.DEFAULT_MAX_AGE, false);
+
+
+            return Response.ok().cookie(authCookie).header("Authorization", "Bearer " + token).build();
+        } else {
+            return Response.status(Response.Status.UNAUTHORIZED).entity("Invalid username or password").build();
+        }
+    }
+
+    private boolean isValidUser(String username, String password) {
+        EntityManager em = PersistenceManager.instance().createEntityManager();
+        try {
+            List<User> users = em.createQuery("SELECT u FROM User u WHERE u.username = :username AND u.password = :password", User.class)
+                    .setParameter("username", username)
+                    .setParameter("password", password)
+                    .getResultList();
+            return !users.isEmpty();
+        } finally {
+            em.close();
+        }
+    }
+
+    private String generateToken(String username) {
+        return UUID.randomUUID().toString();
+    }
+
+
+
 
 
 
