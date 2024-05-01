@@ -1,23 +1,122 @@
 package proj.concert.service.services;
 
-import javax.ws.rs.GET;
-import javax.ws.rs.Path;
+import proj.concert.common.dto.ConcertDTO;
+import proj.concert.common.dto.ConcertSummaryDTO;
+import proj.concert.common.dto.SeatDTO;
+import proj.concert.service.domain.Concert;
+
+import proj.concert.service.domain.Seat;
+import proj.concert.service.mapper.ConcertMapper;
+import proj.concert.service.mapper.PerformerMapper;
+
+
+import javax.persistence.EntityManager;
+import javax.persistence.TypedQuery;
+import javax.ws.rs.*;
+import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Path("/concerts")
 public class ConcertResource {
 
     @GET
-    @Path("/1")
-    public Response retrieveConcert() {
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getAllConcerts() {
+        EntityManager em = PersistenceManager.instance().createEntityManager();
+        try {
+            List<Concert> concerts = em.createQuery("SELECT c FROM Concert c", Concert.class).getResultList();
+            List<ConcertDTO> concertDTOs = concerts.stream()
+                    .map(ConcertMapper::toDTO)
+                    .collect(Collectors.toList());
+            return Response.ok(concertDTOs).build();
+        } finally {
+            em.close();
+        }
+    }
 
+    @GET
+    @Path("/{id}")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getConcert(@PathParam("id") Long id) {
+        EntityManager em = PersistenceManager.instance().createEntityManager();
+        try {
+            em.getTransaction().begin();
+            Concert concert = em.find(Concert.class, id);
+            if (concert == null) {
+                return Response.status(Response.Status.NOT_FOUND).build();
+            }
+            ConcertDTO concertDTO = ConcertMapper.toDTO(concert);
+            em.getTransaction().commit();
+            return Response.ok(concertDTO).build();
+        } finally {
+            em.close();
+        }
+    }
 
-
-        return Response.ok("1").build();
-
+    @GET
+    @Path("/summaries")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getConcertSummaries() {
+        EntityManager em = PersistenceManager.instance().createEntityManager();
+        try {
+            List<Concert> concerts = em.createQuery("SELECT c FROM Concert c", Concert.class).getResultList();
+            List<ConcertDTO> concertSummaries = concerts.stream()
+                    .map(concert -> new ConcertDTO(
+                            concert.getId(),
+                            concert.getTitle(),
+                            concert.getImageName(),
+                            concert.getBlurb(),
+                            concert.getDates().stream().collect(Collectors.toList()),
+                            concert.getPerformers().stream().map(PerformerMapper::toDTO).collect(Collectors.toList())
+                    ))
+                    .collect(Collectors.toList());
+            return Response.ok(concertSummaries).build();
+        } finally {
+            em.close();
+        }
     }
 
 
+    @GET
+    @Path("/{id}/seats")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getAvailableSeats(@PathParam("id") Long concertId, @QueryParam("date") String dateString) {
+        EntityManager em = PersistenceManager.instance().createEntityManager();
+        try {
+            em.getTransaction().begin();
+            Concert concert = em.find(Concert.class, concertId);
+            if (concert == null) {
+                return Response.status(Response.Status.NOT_FOUND).build();
+            }
+
+            LocalDateTime date = null;
+            if (dateString != null) {
+                DateTimeFormatter formatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
+                date = LocalDateTime.parse(dateString, formatter);
+            }
+
+            String jpql = "SELECT s FROM Seat s WHERE s.concert = :concert AND s.isBooked = false" +
+                    (date != null ? " AND s.date = :date" : "");
+            TypedQuery<Seat> query = em.createQuery(jpql, Seat.class);
+            query.setParameter("concert", concert);
+            if (date != null) {
+                query.setParameter("date", date);
+            }
+
+            List<SeatDTO> availableSeats = query.getResultList().stream()
+                    .map(seat -> new SeatDTO(seat.getLabel(), seat.getCost()))
+                    .collect(Collectors.toList());
+
+            em.getTransaction().commit();
+            return Response.ok(availableSeats).build();
+        } finally {
+            em.close();
+        }
+    }
 
 
 
