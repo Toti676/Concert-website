@@ -6,6 +6,7 @@ import proj.concert.common.dto.SeatDTO;
 import proj.concert.service.domain.Concert;
 
 import proj.concert.service.domain.Seat;
+import proj.concert.service.domain.User;
 import proj.concert.service.mapper.ConcertMapper;
 import proj.concert.service.mapper.PerformerMapper;
 
@@ -18,6 +19,7 @@ import javax.ws.rs.core.Response;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Path("/concerts")
@@ -117,8 +119,31 @@ public class ConcertResource {
             em.close();
         }
     }
+    @GET
+    @Path("/users/{userId}/reservations")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getReservations(@PathParam("userId") Integer userId) {
+        EntityManager em = PersistenceManager.instance().createEntityManager();
+        try {
+            em.getTransaction().begin();
+            User user = em.find(User.class, userId);
+            if (user == null) {
+                return Response.status(Response.Status.NOT_FOUND).build();
+            }
 
+            Set<Concert> userConcerts = user.getConcerts();
 
+            List<ConcertDTO> userConcertDTOs = userConcerts.stream()
+                    .map(ConcertMapper::toDTO)
+                    .collect(Collectors.toList());
 
+            em.getTransaction().commit();
+            return Response.ok(userConcertDTOs).build();
+        } finally {
+            em.close();
+        }
+    }
 
 }
+
+
