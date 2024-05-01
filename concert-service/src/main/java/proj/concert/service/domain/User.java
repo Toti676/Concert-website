@@ -5,6 +5,8 @@ import org.apache.commons.lang3.builder.HashCodeBuilder;
 
 import javax.persistence.*;
 import java.time.format.DateTimeFormatter;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "USERS")
@@ -20,6 +22,32 @@ public class User {
     @Version
     @Column(name = "VERSION")
     private Integer version;
+
+    @ManyToMany
+    @JoinTable(
+            name = "USER_CONCERT",
+            joinColumns = @JoinColumn(name = "USER_ID"),
+            inverseJoinColumns = @JoinColumn(name = "CONCERT_ID")
+    )
+    private Set<Concert> concerts = new HashSet<>();
+
+    public Set<Concert> getConcerts() {
+        return concerts;
+    }
+
+    public void setConcerts(Set<Concert> concerts) {
+        this.concerts = concerts;
+    }
+
+    public void addConcert(Concert concert) {
+        this.concerts.add(concert);
+        concert.getUsers().add(this);
+    }
+
+    public void removeConcert(Concert concert) {
+        this.concerts.remove(concert);
+        concert.getUsers().remove(this);
+    }
 
     public User(Integer id, String username, String password){
         this.id = id;

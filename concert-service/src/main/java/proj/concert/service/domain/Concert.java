@@ -44,6 +44,26 @@ public class Concert {
     )
     private List<Performer> performers = new ArrayList<>();
 
+    @ManyToMany(mappedBy = "concerts")
+    private Set<User> users = new HashSet<>();
+
+    public Set<User> getUsers() {
+        return users;
+    }
+
+    public void setUsers(Set<User> users) {
+        this.users = users;
+    }
+
+    public void addUser(User user) {
+        this.users.add(user);
+        user.getConcerts().add(this);
+    }
+
+    public void removeUser(User user) {
+        this.users.remove(user);
+        user.getConcerts().remove(this);
+    }
     public Concert() {
     }
 
