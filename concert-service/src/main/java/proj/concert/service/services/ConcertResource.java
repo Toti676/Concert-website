@@ -1,11 +1,9 @@
 package proj.concert.service.services;
 
 import proj.concert.common.dto.*;
-import proj.concert.service.domain.Concert;
+import proj.concert.service.domain.*;
 
-import proj.concert.service.domain.Performer;
-import proj.concert.service.domain.Seat;
-import proj.concert.service.domain.User;
+import proj.concert.service.mapper.BookingMapper;
 import proj.concert.service.mapper.ConcertMapper;
 import proj.concert.service.mapper.PerformerMapper;
 
@@ -13,16 +11,11 @@ import proj.concert.service.mapper.PerformerMapper;
 import javax.persistence.EntityManager;
 import javax.persistence.TypedQuery;
 import javax.ws.rs.*;
-import javax.ws.rs.core.MediaType;
-import javax.ws.rs.core.NewCookie;
-import javax.ws.rs.core.Response;
-import javax.ws.rs.core.StreamingOutput;
+import javax.ws.rs.core.*;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.List;
-import java.util.UUID;
+import java.time.format.DateTimeParseException;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Path("/concert-service")
@@ -193,6 +186,169 @@ public class ConcertResource {
             em.close();
         }
     }
+
+    @GET
+    @Path("/bookings")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getAllBookingsForUser(@CookieParam("auth") Cookie authCookie) {
+        if (authCookie == null || !tokenStore.containsKey(authCookie.getValue())) {
+            return Response.status(Response.Status.UNAUTHORIZED).build();
+        }
+
+        String username = tokenStore.get(authCookie.getValue());
+        EntityManager em = PersistenceManager.instance().createEntityManager();
+        try {
+            List<Booking> bookings = em.createQuery("SELECT b FROM Booking b WHERE b.user.username = :username", Booking.class)
+                    .setParameter("username", username)
+                    .getResultList();
+            List<BookingDTO> bookingDTOs = bookings.stream()
+                    .map(BookingMapper::toDTO)
+                    .collect(Collectors.toList());
+            return Response.ok(bookingDTOs).build();
+        } finally {
+            em.close();
+        }
+    }
+
+    @POST
+    @Path("/bookings")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response createBooking(BookingRequestDTO bookingRequest, @CookieParam("auth") Cookie authCookie) {
+        if (authCookie == null || !tokenStore.containsKey(authCookie.getValue())) {
+            return Response.status(Response.Status.UNAUTHORIZED).build();
+        }
+
+        EntityManager em = PersistenceManager.instance().createEntityManager();
+        try {
+            em.getTransaction().begin();
+            User user = em.createQuery("SELECT u FROM User u WHERE u.username = :username", User.class)
+                    .setParameter("username", tokenStore.get(authCookie.getValue()))
+                    .getSingleResult();
+
+            Concert concert = em.find(Concert.class, bookingRequest.getConcertId());
+            if (concert == null || !concert.getDates().contains(bookingRequest.getDate())) {
+                em.getTransaction().rollback();
+                return Response.status(Response.Status.BAD_REQUEST).build();
+            }
+
+            List<Seat> requestedSeats = em.createQuery("SELECT s FROM Seat s WHERE s.label IN :labels AND s.date = :date AND s.isBooked = false", Seat.class)
+                    .setParameter("labels", bookingRequest.getSeatLabels())
+                    .setParameter("date", bookingRequest.getDate())
+                    .getResultList();
+
+            if (requestedSeats.size() != bookingRequest.getSeatLabels().size()) {
+                em.getTransaction().rollback();
+                return Response.status(Response.Status.BAD_REQUEST).build();
+            }
+
+            Booking booking = new Booking(user, concert, bookingRequest.getDate(), new ArrayList<>(requestedSeats));
+            requestedSeats.forEach(seat -> seat.setIsBooked(true));
+            em.persist(booking);
+            em.getTransaction().commit();
+
+            return Response.status(Response.Status.CREATED).entity(BookingMapper.toDTO(booking)).build();
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+            return Response.serverError().entity("Error processing booking: " + e.getMessage()).build();
+        } finally {
+            em.close();
+        }
+    }
+
+    @Path("/{id}/seats")
+    @GET
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getSeatsForDate(
+            @PathParam("id") Long concertId,
+            @QueryParam("date") String dateString,
+            @QueryParam("status") String status) {
+        EntityManager em = PersistenceManager.instance().createEntityManager();
+        try {
+            em.getTransaction().begin();
+            Concert concert = em.find(Concert.class, concertId);
+            if (concert == null) {
+                return Response.status(Response.Status.NOT_FOUND).build();
+            }
+
+            LocalDateTime date;
+            try {
+                date = LocalDateTime.parse(dateString, DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+            } catch (DateTimeParseException e) {
+                return Response.status(Response.Status.BAD_REQUEST).entity("Invalid date format").build();
+            }
+
+
+            String queryStr = "SELECT s FROM Seat s WHERE s.concert = :concert AND s.date = :date";
+            if ("Booked".equalsIgnoreCase(status)) {
+                queryStr += " AND s.isBooked = true";
+            } else if ("Unbooked".equalsIgnoreCase(status)) {
+                queryStr += " AND s.isBooked = false";
+            }
+
+            TypedQuery<Seat> query = em.createQuery(queryStr, Seat.class);
+            query.setParameter("concert", concert);
+            query.setParameter("date", date);
+
+            List<SeatDTO> seatDTOs = query.getResultList().stream()
+                    .map(seat -> new SeatDTO(seat.getLabel(), seat.getCost()))
+                    .collect(Collectors.toList());
+
+            em.getTransaction().commit();
+            return Response.ok(seatDTOs).build();
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+            return Response.serverError().entity("Internal server error").build();
+        } finally {
+            em.close();
+        }
+    }
+
+    @GET
+    @Path("/seats/{date}")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getSeatsByDate(@PathParam("date") String dateString, @QueryParam("status") String status) {
+        EntityManager em = PersistenceManager.instance().createEntityManager();
+        try {
+            LocalDateTime date;
+            try {
+                DateTimeFormatter formatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
+                date = LocalDateTime.parse(dateString, formatter);
+            } catch (DateTimeParseException e) {
+                return Response.status(Response.Status.BAD_REQUEST).entity("Invalid date format").build();
+            }
+
+            String jpql = "SELECT s FROM Seat s WHERE s.date = :date";
+            if (status != null) {
+                switch (status.toLowerCase()) {
+                    case "booked":
+                        jpql += " AND s.isBooked = true";
+                        break;
+                    case "unbooked":
+                        jpql += " AND s.isBooked = false";
+                        break;
+                    case "any":
+
+                        break;
+                    default:
+                        return Response.status(Response.Status.BAD_REQUEST).entity("Invalid status parameter").build();
+                }
+            }
+
+            TypedQuery<Seat> query = em.createQuery(jpql, Seat.class);
+            query.setParameter("date", date);
+
+            List<SeatDTO> seats = query.getResultList().stream()
+                    .map(seat -> new SeatDTO(seat.getLabel(), seat.getCost()))
+                    .collect(Collectors.toList());
+
+            return Response.ok(seats).build();
+        } finally {
+            em.close();
+        }
+    }
+
+
 
 
 
