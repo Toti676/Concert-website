@@ -73,14 +73,11 @@ public class ConcertResource {
         EntityManager em = PersistenceManager.instance().createEntityManager();
         try {
             List<Concert> concerts = em.createQuery("SELECT c FROM Concert c", Concert.class).getResultList();
-            List<ConcertDTO> concertSummaries = concerts.stream()
-                    .map(concert -> new ConcertDTO(
+            List<ConcertSummaryDTO> concertSummaries = concerts.stream()
+                    .map(concert -> new ConcertSummaryDTO(
                             concert.getId(),
                             concert.getTitle(),
-                            concert.getImageName(),
-                            concert.getBlurb(),
-                            concert.getDates().stream().collect(Collectors.toList()),
-                            concert.getPerformers().stream().map(PerformerMapper::toDTO).collect(Collectors.toList())
+                            concert.getImageName()
                     ))
                     .collect(Collectors.toList());
             return Response.ok(concertSummaries).build();
