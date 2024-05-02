@@ -177,6 +177,24 @@ public class ConcertResource {
         }
     }
 
+    @GET
+    @Path("/performers/{id}")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getPerformer(@PathParam("id") Long performerId) {
+        EntityManager em = PersistenceManager.instance().createEntityManager();
+        try {
+            Performer performer = em.find(Performer.class, performerId);
+            if (performer == null) {
+                return Response.status(Response.Status.NOT_FOUND).build();
+            }
+            PerformerDTO performerDTO = PerformerMapper.toDTO(performer);
+            return Response.ok(performerDTO).build();
+        } finally {
+            em.close();
+        }
+    }
+
+
 
 
 
