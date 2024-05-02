@@ -27,11 +27,12 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-@Path("/concerts")
+@Path("/concert-service")
 public class ConcertResource {
     private static final HashMap<String, String> tokenStore = new HashMap<>();
 
     @GET
+    @Path("/concerts")
     @Produces(MediaType.APPLICATION_JSON)
     public Response getAllConcerts() {
         EntityManager em = PersistenceManager.instance().createEntityManager();
@@ -47,7 +48,7 @@ public class ConcertResource {
     }
 
     @GET
-    @Path("/{id}")
+    @Path("/concerts/{id}")
     @Produces(MediaType.APPLICATION_JSON)
     public Response getConcert(@PathParam("id") Long id) {
         EntityManager em = PersistenceManager.instance().createEntityManager();
@@ -66,20 +67,17 @@ public class ConcertResource {
     }
 
     @GET
-    @Path("/summaries")
+    @Path("/concerts/summaries")
     @Produces(MediaType.APPLICATION_JSON)
     public Response getConcertSummaries() {
         EntityManager em = PersistenceManager.instance().createEntityManager();
         try {
             List<Concert> concerts = em.createQuery("SELECT c FROM Concert c", Concert.class).getResultList();
-            List<ConcertDTO> concertSummaries = concerts.stream()
-                    .map(concert -> new ConcertDTO(
+            List<ConcertSummaryDTO> concertSummaries = concerts.stream()
+                    .map(concert -> new ConcertSummaryDTO(
                             concert.getId(),
                             concert.getTitle(),
-                            concert.getImageName(),
-                            concert.getBlurb(),
-                            concert.getDates().stream().collect(Collectors.toList()),
-                            concert.getPerformers().stream().map(PerformerMapper::toDTO).collect(Collectors.toList())
+                            concert.getImageName()
                     ))
                     .collect(Collectors.toList());
             return Response.ok(concertSummaries).build();
