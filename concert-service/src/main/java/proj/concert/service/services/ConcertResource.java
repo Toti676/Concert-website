@@ -1,11 +1,9 @@
 package proj.concert.service.services;
 
-import proj.concert.common.dto.ConcertDTO;
-import proj.concert.common.dto.ConcertSummaryDTO;
-import proj.concert.common.dto.SeatDTO;
-import proj.concert.common.dto.UserDTO;
+import proj.concert.common.dto.*;
 import proj.concert.service.domain.Concert;
 
+import proj.concert.service.domain.Performer;
 import proj.concert.service.domain.Seat;
 import proj.concert.service.domain.User;
 import proj.concert.service.mapper.ConcertMapper;
@@ -160,6 +158,23 @@ public class ConcertResource {
 
     private String generateToken(String username) {
         return UUID.randomUUID().toString();
+    }
+
+    @GET
+    @Path("/performers")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getAllPerformers() {
+        EntityManager em = PersistenceManager.instance().createEntityManager();
+        try {
+            List<Performer> performers = em.createQuery("SELECT p FROM Performer p", Performer.class).getResultList();
+            List<PerformerDTO> performerDTOs = performers.stream()
+                    .map(PerformerMapper::toDTO)
+                    .collect(Collectors.toList());
+
+            return Response.ok(performerDTOs).build();
+        } finally {
+            em.close();
+        }
     }
 
 
