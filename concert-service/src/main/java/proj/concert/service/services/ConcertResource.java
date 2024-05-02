@@ -19,10 +19,7 @@ import javax.ws.rs.core.Response;
 import javax.ws.rs.core.StreamingOutput;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Path("/concert-service")
@@ -196,8 +193,31 @@ public class ConcertResource {
 
 
 
+    @GET
+    @Path("/users/{userId}/reservations")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getReservations(@PathParam("userId") Integer userId) {
+        EntityManager em = PersistenceManager.instance().createEntityManager();
+        try {
+            em.getTransaction().begin();
+            User user = em.find(User.class, userId);
+            if (user == null) {
+                return Response.status(Response.Status.NOT_FOUND).build();
+            }
+
+            Set<Concert> userConcerts = user.getConcerts();
 
 
+            List<ConcertDTO> userConcertDTOs = userConcerts.stream()
+                    .map(ConcertMapper::toDTO)
+                    .collect(Collectors.toList());
+
+            em.getTransaction().commit();
+            return Response.ok(userConcertDTOs).build();
+        } finally {
+            em.close();
+        }
+    }
 
 
 
