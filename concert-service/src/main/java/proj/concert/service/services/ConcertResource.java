@@ -21,6 +21,7 @@ import javax.ws.rs.core.Response;
 import javax.ws.rs.core.StreamingOutput;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -88,41 +89,51 @@ public class ConcertResource {
 
 
     @GET
-    @Path("/{id}/seats")
+    @Path("/seats/{date}")
     @Produces(MediaType.APPLICATION_JSON)
-    public Response getAvailableSeats(@PathParam("id") Long concertId, @QueryParam("date") String dateString) {
+    public Response getSeatsByDate(@PathParam("date") String dateString, @QueryParam("status") String status) {
         EntityManager em = PersistenceManager.instance().createEntityManager();
         try {
-            em.getTransaction().begin();
-            Concert concert = em.find(Concert.class, concertId);
-            if (concert == null) {
-                return Response.status(Response.Status.NOT_FOUND).build();
-            }
-
-            LocalDateTime date = null;
-            if (dateString != null) {
+            LocalDateTime date;
+            try {
                 DateTimeFormatter formatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
                 date = LocalDateTime.parse(dateString, formatter);
+            } catch (DateTimeParseException e) {
+                return Response.status(Response.Status.BAD_REQUEST).entity("Invalid date format").build();
             }
 
-            String jpql = "SELECT s FROM Seat s WHERE s.concert = :concert AND s.isBooked = false" +
-                    (date != null ? " AND s.date = :date" : "");
+            String jpql = "SELECT s FROM Seat s WHERE s.date = :date";
+            if (status != null) {
+                switch (status.toLowerCase()) {
+                    case "booked":
+                        jpql += " AND s.isBooked = true";
+                        break;
+                    case "unbooked":
+                        jpql += " AND s.isBooked = false";
+                        break;
+                    case "any":
+
+                        break;
+                    default:
+                        return Response.status(Response.Status.BAD_REQUEST).entity("Invalid status parameter").build();
+                }
+            }
+
             TypedQuery<Seat> query = em.createQuery(jpql, Seat.class);
-            query.setParameter("concert", concert);
-            if (date != null) {
-                query.setParameter("date", date);
-            }
+            query.setParameter("date", date);
 
-            List<SeatDTO> availableSeats = query.getResultList().stream()
-                    .map(seat -> new SeatDTO(seat.getLabel(), seat.getCost()))
+            List<SeatDTO> seats = query.getResultList().stream()
+                    .map(seat -> new SeatDTO(seat.getLabel(), seat.getPrice()))
                     .collect(Collectors.toList());
 
-            em.getTransaction().commit();
-            return Response.ok(availableSeats).build();
+            return Response.ok(seats).build();
         } finally {
             em.close();
         }
     }
+
+
+
 
 
 

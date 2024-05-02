@@ -28,14 +28,14 @@ public class Seat{
 	private boolean isBooked;
 	private LocalDateTime date;
 	private String label;
-	private BigDecimal cost;
+	private BigDecimal price;
 
 
 	public Seat(String label, boolean isBooked, LocalDateTime date, BigDecimal cost) {
 		this.label = label;
 		this.isBooked = isBooked;
 		this.date = date;
-		this.cost = cost;
+		this.price = cost;
 	}	
 	
 	public Seat() {}
@@ -53,8 +53,8 @@ public class Seat{
 		return label;
 	}
 
-	public BigDecimal getCost() {
-		return cost;
+	public BigDecimal getPrice() {
+		return this.price;
 	}
 
 	// Setters
@@ -70,8 +70,8 @@ public class Seat{
 		this.label = label;
 	}
 
-	public void setCost(BigDecimal cost) {
-		this.cost = cost;
+	public void setPrice(BigDecimal cost) {
+		this.price = cost;
 	}
 	@Override
 	public String toString() {
