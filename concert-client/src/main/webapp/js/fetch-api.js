@@ -1,4 +1,4 @@
-const WEB_URI = "/webservice/services"
+const WEB_URI = "/webservice/services/concert-service"
 
 export const FetchAPI = {
 

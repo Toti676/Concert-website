@@ -27,11 +27,12 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-@Path("/concerts")
+@Path("/concert-service")
 public class ConcertResource {
     private static final HashMap<String, String> tokenStore = new HashMap<>();
 
     @GET
+    @Path("/concerts")
     @Produces(MediaType.APPLICATION_JSON)
     public Response getAllConcerts() {
         EntityManager em = PersistenceManager.instance().createEntityManager();
@@ -47,7 +48,7 @@ public class ConcertResource {
     }
 
     @GET
-    @Path("/{id}")
+    @Path("/concerts/{id}")
     @Produces(MediaType.APPLICATION_JSON)
     public Response getConcert(@PathParam("id") Long id) {
         EntityManager em = PersistenceManager.instance().createEntityManager();
@@ -66,7 +67,7 @@ public class ConcertResource {
     }
 
     @GET
-    @Path("/summaries")
+    @Path("/concerts/summaries")
     @Produces(MediaType.APPLICATION_JSON)
     public Response getConcertSummaries() {
         EntityManager em = PersistenceManager.instance().createEntityManager();
