@@ -234,7 +234,7 @@ public class ConcertResource {
                 return Response.status(Response.Status.BAD_REQUEST).build();
             }
 
-            List<Seat> requestedSeats = em.createQuery("SELECT s FROM Seat s WHERE s.label IN :labels AND s.date = :date AND s.isBooked = false", Seat.class)
+            List<Seat> requestedSeats = em.createQuery("SELECT s FROM Seat s WHERE s.label IN :labels AND s.date = :date", Seat.class)
                     .setParameter("labels", bookingRequest.getSeatLabels())
                     .setParameter("date", bookingRequest.getDate())
                     .getResultList();
@@ -244,8 +244,15 @@ public class ConcertResource {
                 return Response.status(Response.Status.BAD_REQUEST).build();
             }
 
-            Booking booking = new Booking(user, concert, bookingRequest.getDate(), new ArrayList<>(requestedSeats));
+            // Check if any of the seats are already booked
+            boolean anyBooked = requestedSeats.stream().anyMatch(Seat::isBooked);
+            if (anyBooked) {
+                em.getTransaction().rollback();
+                return Response.status(Response.Status.FORBIDDEN).build();  // Return 403 when any seat is already booked
+            }
+
             requestedSeats.forEach(seat -> seat.setIsBooked(true));
+            Booking booking = new Booking(user, concert, bookingRequest.getDate(), requestedSeats);
             em.persist(booking);
             em.getTransaction().commit();
 
@@ -257,6 +264,7 @@ public class ConcertResource {
             em.close();
         }
     }
+
 
     @Path("/{id}/seats")
     @GET
