@@ -23,7 +23,7 @@ public class User {
     @Column(name = "VERSION")
     private Integer version;
 
-    @ManyToMany
+    @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "USER_CONCERT",
             joinColumns = @JoinColumn(name = "USER_ID"),
