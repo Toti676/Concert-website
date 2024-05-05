@@ -28,35 +28,40 @@ public class ConcertResource {
     @GET
     @Path("/concerts")
     @Produces(MediaType.APPLICATION_JSON)
+    // Retrieves all concerts
     public Response getAllConcerts() {
         EntityManager em = PersistenceManager.instance().createEntityManager();
         try {
+            // Fetching all concerts from the database
             List<Concert> concerts = em.createQuery("SELECT c FROM Concert c", Concert.class).getResultList();
+            // Converting Concert entities to DTOs as defined in ConcertDTO class
             List<ConcertDTO> concertDTOs = concerts.stream()
                     .map(ConcertMapper::toDTO)
                     .collect(Collectors.toList());
             return Response.ok(concertDTOs).build();
         } finally {
-            em.close();
+            em.close(); // Closing EntityManager
         }
     }
 
     @GET
     @Path("/concerts/{id}")
     @Produces(MediaType.APPLICATION_JSON)
+    // Retrieve a particular concert with ID
     public Response getConcert(@PathParam("id") Long id) {
         EntityManager em = PersistenceManager.instance().createEntityManager();
         try {
             em.getTransaction().begin();
+            // Find Concert with ID
             Concert concert = em.find(Concert.class, id);
             if (concert == null) {
-                return Response.status(Response.Status.NOT_FOUND).build();
+                return Response.status(Response.Status.NOT_FOUND).build(); // Return Error 404 if concert is not found
             }
-            ConcertDTO concertDTO = ConcertMapper.toDTO(concert);
+            ConcertDTO concertDTO = ConcertMapper.toDTO(concert); // Convert concert entity to DTO
             em.getTransaction().commit();
             return Response.ok(concertDTO).build();
         } finally {
-            em.close();
+            em.close(); // Closing EntityManager
         }
     }
 
