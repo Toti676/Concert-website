@@ -32,10 +32,8 @@ public class ConcertResource {
     public Response getAllConcerts() {
         EntityManager em = PersistenceManager.instance().createEntityManager();
         try {
-            // Fetching all concerts from the database
-            List<Concert> concerts = em.createQuery("SELECT c FROM Concert c", Concert.class).getResultList();
-            // Converting Concert entities to DTOs as defined in ConcertDTO class
-            List<ConcertDTO> concertDTOs = concerts.stream()
+            List<Concert> concerts = em.createQuery("SELECT c FROM Concert c", Concert.class).getResultList(); // Fetching all concerts from the database
+            List<ConcertDTO> concertDTOs = concerts.stream() // Converting Concert entities to DTOs as defined in ConcertDTO class
                     .map(ConcertMapper::toDTO)
                     .collect(Collectors.toList());
             return Response.ok(concertDTOs).build();
@@ -52,8 +50,7 @@ public class ConcertResource {
         EntityManager em = PersistenceManager.instance().createEntityManager();
         try {
             em.getTransaction().begin();
-            // Find Concert with ID
-            Concert concert = em.find(Concert.class, id);
+            Concert concert = em.find(Concert.class, id); // Find Concert with ID
             if (concert == null) {
                 return Response.status(Response.Status.NOT_FOUND).build(); // Return Error 404 if concert is not found
             }
@@ -68,11 +65,12 @@ public class ConcertResource {
     @GET
     @Path("/concerts/summaries")
     @Produces(MediaType.APPLICATION_JSON)
+    // Retrieve summaries of every concert
     public Response getConcertSummaries() {
         EntityManager em = PersistenceManager.instance().createEntityManager();
         try {
-            List<Concert> concerts = em.createQuery("SELECT c FROM Concert c", Concert.class).getResultList();
-            List<ConcertSummaryDTO> concertSummaries = concerts.stream()
+            List<Concert> concerts = em.createQuery("SELECT c FROM Concert c", Concert.class).getResultList(); // Fetching all concerts from the database
+            List<ConcertSummaryDTO> concertSummaries = concerts.stream() // Convert concerts to summary DTOs
                     .map(concert -> new ConcertSummaryDTO(
                             concert.getId(),
                             concert.getTitle(),
@@ -81,7 +79,7 @@ public class ConcertResource {
                     .collect(Collectors.toList());
             return Response.ok(concertSummaries).build();
         } finally {
-            em.close();
+            em.close(); // Closing EntityManager
         }
     }
 
@@ -89,13 +87,14 @@ public class ConcertResource {
     @GET
     @Path("/{id}/seats")
     @Produces(MediaType.APPLICATION_JSON)
+    // Retrieve the available seats for a particular concert
     public Response getAvailableSeats(@PathParam("id") Long concertId, @QueryParam("date") String dateString) {
         EntityManager em = PersistenceManager.instance().createEntityManager();
         try {
             em.getTransaction().begin();
             Concert concert = em.find(Concert.class, concertId);
             if (concert == null) {
-                return Response.status(Response.Status.NOT_FOUND).build();
+                return Response.status(Response.Status.NOT_FOUND).build(); // Return Error 404 if concert is not found
             }
 
             LocalDateTime date = null;
@@ -105,14 +104,14 @@ public class ConcertResource {
             }
 
             String jpql = "SELECT s FROM Seat s WHERE s.concert = :concert AND s.isBooked = false" +
-                    (date != null ? " AND s.date = :date" : "");
+                    (date != null ? " AND s.date = :date" : "");  // Query for available seats
             TypedQuery<Seat> query = em.createQuery(jpql, Seat.class);
             query.setParameter("concert", concert);
             if (date != null) {
                 query.setParameter("date", date);
             }
 
-            query.setLockMode(LockModeType.PESSIMISTIC_READ);
+            query.setLockMode(LockModeType.PESSIMISTIC_READ); // Set lock mode to pessimistic read
             List<SeatDTO> availableSeats = query.getResultList().stream()
                     .map(seat -> new SeatDTO(seat.getLabel(), seat.getCost()))
                     .collect(Collectors.toList());
@@ -120,7 +119,7 @@ public class ConcertResource {
             em.getTransaction().commit();
             return Response.ok(availableSeats).build();
         } finally {
-            em.close();
+            em.close(); // Closing EntityManager
         }
     }
 
