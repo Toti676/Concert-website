@@ -9,6 +9,7 @@ import proj.concert.service.mapper.PerformerMapper;
 
 
 import javax.persistence.EntityManager;
+import javax.persistence.LockModeType;
 import javax.persistence.TypedQuery;
 import javax.ws.rs.*;
 import javax.ws.rs.core.*;
@@ -106,6 +107,7 @@ public class ConcertResource {
                 query.setParameter("date", date);
             }
 
+            query.setLockMode(LockModeType.PESSIMISTIC_READ);
             List<SeatDTO> availableSeats = query.getResultList().stream()
                     .map(seat -> new SeatDTO(seat.getLabel(), seat.getCost()))
                     .collect(Collectors.toList());
@@ -237,6 +239,7 @@ public class ConcertResource {
             List<Seat> requestedSeats = em.createQuery("SELECT s FROM Seat s WHERE s.label IN :labels AND s.date = :date", Seat.class)
                     .setParameter("labels", bookingRequest.getSeatLabels())
                     .setParameter("date", bookingRequest.getDate())
+                    .setLockMode(LockModeType.PESSIMISTIC_WRITE)
                     .getResultList();
 
             if (requestedSeats.size() != bookingRequest.getSeatLabels().size()) {
