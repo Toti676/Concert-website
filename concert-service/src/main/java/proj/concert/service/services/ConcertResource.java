@@ -406,17 +406,12 @@ public class ConcertResource {
                 em.getTransaction().rollback();
                 return Response.status(Response.Status.BAD_REQUEST).build();
             }
-
-            // If the concert exists and the date is valid, proceed with the subscription logic
-            // ...
-
-            em.getTransaction().commit();
-            return Response.ok().build(); // Return a success response if the subscription was successful
+        return Response.status(Response.Status.OK).build();
         } catch (Exception e) {
             if (em.getTransaction().isActive()) {
                 em.getTransaction().rollback();
             }
-            return Response.serverError().build(); // Return a server error response if an exception occurred
+            return Response.serverError().build();
         } finally {
             em.close();
         }
