@@ -129,69 +129,75 @@ public class ConcertResource {
     @Path("/login")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
+    //Login endpoint
     public Response loginUser(UserDTO user) {
         if (isValidUser(user.getUsername(), user.getPassword())) {
             String token = generateToken(user.getUsername());
             tokenStore.put(token, user.getUsername());
 
 
-            NewCookie authCookie = new NewCookie("auth", token, "/", null, "Auth Cookie", NewCookie.DEFAULT_MAX_AGE, false);
+            NewCookie authCookie = new NewCookie("auth", token, "/", null, "Auth Cookie", NewCookie.DEFAULT_MAX_AGE, false); // Creating authentication cookie
 
 
-            return Response.ok().cookie(authCookie).header("Authorization", "Bearer " + token).build();
+            return Response.ok().cookie(authCookie).header("Authorization", "Bearer " + token).build(); // Returning success response with authentication cookie
         } else {
-            return Response.status(Response.Status.UNAUTHORIZED).entity("Invalid username or password").build();
+            return Response.status(Response.Status.UNAUTHORIZED).entity("Invalid username or password").build(); // Return Unauthorized Error and provide invalid credentials message
         }
     }
 
+    // Helper method used for Login Endpoint
     private boolean isValidUser(String username, String password) {
         EntityManager em = PersistenceManager.instance().createEntityManager();
         try {
-            List<User> users = em.createQuery("SELECT u FROM User u WHERE u.username = :username AND u.password = :password", User.class)
+
+            List<User> users = em.createQuery("SELECT u FROM User u WHERE u.username = :username AND u.password = :password", User.class) // Querying the database to check if the user credentials are valid
                     .setParameter("username", username)
                     .setParameter("password", password)
                     .getResultList();
             return !users.isEmpty();
         } finally {
-            em.close();
+            em.close(); // Closing EntityManager
         }
     }
 
     private String generateToken(String username) {
-        return UUID.randomUUID().toString();
+        return UUID.randomUUID().toString(); // Generate and return unique token
     }
 
     @GET
     @Path("/performers")
     @Produces(MediaType.APPLICATION_JSON)
+    // Retrieve all performers
     public Response getAllPerformers() {
         EntityManager em = PersistenceManager.instance().createEntityManager();
         try {
+            // Fetch a list of all performers from the database
             List<Performer> performers = em.createQuery("SELECT p FROM Performer p", Performer.class).getResultList();
-            List<PerformerDTO> performerDTOs = performers.stream()
+            List<PerformerDTO> performerDTOs = performers.stream() // Convert performers to DTOs
                     .map(PerformerMapper::toDTO)
                     .collect(Collectors.toList());
 
-            return Response.ok(performerDTOs).build();
+            return Response.ok(performerDTOs).build(); // Returning success response code
         } finally {
-            em.close();
+            em.close(); // Closing EntityManager
         }
     }
 
     @GET
     @Path("/performers/{id}")
     @Produces(MediaType.APPLICATION_JSON)
+    // Retrieve a specific performer with id
     public Response getPerformer(@PathParam("id") Long performerId) {
         EntityManager em = PersistenceManager.instance().createEntityManager();
         try {
-            Performer performer = em.find(Performer.class, performerId);
+            Performer performer = em.find(Performer.class, performerId); // Find performer by ID
             if (performer == null) {
-                return Response.status(Response.Status.NOT_FOUND).build();
+                return Response.status(Response.Status.NOT_FOUND).build(); // Return 404 if performer not found
             }
-            PerformerDTO performerDTO = PerformerMapper.toDTO(performer);
-            return Response.ok(performerDTO).build();
+            PerformerDTO performerDTO = PerformerMapper.toDTO(performer); // Convert performer entity to DTO
+            return Response.ok(performerDTO).build(); // Returning success response code
         } finally {
-            em.close();
+            em.close(); // Closing EntityManager
         }
     }
 
