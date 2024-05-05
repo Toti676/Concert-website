@@ -68,4 +68,4 @@ The UML diagram uses a crow's foot notation to specify the use case and interact
 The structure of the domain model also ensures that the implementation accounts for which 
 classes can access attributes in associated classes.
 
-<img src="C:\Users\GGPC\Desktop\COMPSCI 331\Group Project\331 Project UML Domain Model.jpg"/>
+<img src="331 Project UML Domain Model.jpg"/>
