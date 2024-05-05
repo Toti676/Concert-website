@@ -80,6 +80,7 @@ public class Performer {
         this.blurb = blurb;
     }
 
+    // Override toString method to provide string representation of Performer
     @Override
     public String toString() {
         StringBuffer buffer = new StringBuffer();
@@ -97,6 +98,8 @@ public class Performer {
 
         return buffer.toString();
     }
+
+    // Override equals method to compare Performer objects
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -105,6 +108,7 @@ public class Performer {
         return Objects.equals(id, performer.id);
     }
 
+    // Override hashCode method to generate hash codes for Performer objects
     @Override
     public int hashCode() {
         return Objects.hash(id);

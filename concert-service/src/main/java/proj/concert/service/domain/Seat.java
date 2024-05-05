@@ -73,11 +73,14 @@ public class Seat{
 	public void setCost(BigDecimal cost) {
 		this.cost = cost;
 	}
+
+	// Override toString method to provide string representation of Seat
 	@Override
 	public String toString() {
 		return label;
 	}
 
+	// Override equals method to compare Seat objects
 	@Override
 	public boolean equals(Object o) {
 		if (this == o) return true;
@@ -91,6 +94,7 @@ public class Seat{
 				.isEquals();
 	}
 
+	// Override hashCode method to generate hash codes for Seat objects
 	@Override
 	public int hashCode() {
 		return new HashCodeBuilder(17, 37)

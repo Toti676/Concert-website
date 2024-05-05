@@ -80,6 +80,7 @@ public class Booking {
         this.seats = seats;
     }
 
+    // Override equals method to compare Booking objects
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -92,6 +93,7 @@ public class Booking {
                 Objects.equals(seats, booking.seats);
     }
 
+    // Override hashCode method to generate hash codes for Booking objects
     @Override
     public int hashCode() {
         return Objects.hash(id, user, concert, date, seats);

@@ -23,7 +23,7 @@ public class User {
     @Column(name = "VERSION")
     private Integer version;
 
-    @ManyToMany
+    @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "USER_CONCERT",
             joinColumns = @JoinColumn(name = "USER_ID"),
@@ -87,6 +87,7 @@ public class User {
         this.password = password;
     }
 
+    // Override toString method to provide string representation of User
     @Override
     public String toString() {
         StringBuffer buffer = new StringBuffer();
@@ -100,6 +101,7 @@ public class User {
         return buffer.toString();
     }
 
+    // Override equals method to compare User objects
     @Override
     public boolean equals(Object other) {
         if (!(other instanceof User))
@@ -115,6 +117,7 @@ public class User {
                 isEquals();
     }
 
+    // Override hashCode method to generate hash codes for User objects
     @Override
     public int hashCode() {
         return new HashCodeBuilder(17, 31).
