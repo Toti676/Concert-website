@@ -154,6 +154,7 @@ public class Concert {
         return buffer.toString();
     }
 
+    // Override equals method to compare Concert objects
     @Override
     public boolean equals(Object other) {
         if (!(other instanceof Concert))
@@ -168,6 +169,7 @@ public class Concert {
                 isEquals();
     }
 
+    // Override hashCode method to generate hash codes for Concert objects
     @Override
     public int hashCode() {
         return new HashCodeBuilder(17, 31).
