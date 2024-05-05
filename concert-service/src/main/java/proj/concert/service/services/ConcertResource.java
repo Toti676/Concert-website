@@ -36,7 +36,7 @@ public class ConcertResource {
             List<ConcertDTO> concertDTOs = concerts.stream() // Converting Concert entities to DTOs as defined in ConcertDTO class
                     .map(ConcertMapper::toDTO)
                     .collect(Collectors.toList());
-            return Response.ok(concertDTOs).build();
+            return Response.ok(concertDTOs).build(); // Return details of a concert as a successful response
         } finally {
             em.close(); // Closing EntityManager
         }
@@ -56,7 +56,7 @@ public class ConcertResource {
             }
             ConcertDTO concertDTO = ConcertMapper.toDTO(concert); // Convert concert entity to DTO
             em.getTransaction().commit();
-            return Response.ok(concertDTO).build();
+            return Response.ok(concertDTO).build(); // Return details of a concert as a successful response
         } finally {
             em.close(); // Closing EntityManager
         }
@@ -77,7 +77,7 @@ public class ConcertResource {
                             concert.getImageName()
                     ))
                     .collect(Collectors.toList());
-            return Response.ok(concertSummaries).build();
+            return Response.ok(concertSummaries).build(); // Return summaries of concerts as a successful response
         } finally {
             em.close(); // Closing EntityManager
         }
@@ -117,7 +117,7 @@ public class ConcertResource {
                     .collect(Collectors.toList());
 
             em.getTransaction().commit();
-            return Response.ok(availableSeats).build();
+            return Response.ok(availableSeats).build(); // Return available seats for a concert as a successful response
         } finally {
             em.close(); // Closing EntityManager
         }
@@ -160,6 +160,7 @@ public class ConcertResource {
         }
     }
 
+    // Generate and return a unique token using UUID
     private String generateToken(String username) {
         return UUID.randomUUID().toString(); // Generate and return unique token
     }
@@ -204,23 +205,24 @@ public class ConcertResource {
     @GET
     @Path("/bookings")
     @Produces(MediaType.APPLICATION_JSON)
+    // Retrieve all bookings for a user
     public Response getAllBookingsForUser(@CookieParam("auth") Cookie authCookie) {
         if (authCookie == null || !tokenStore.containsKey(authCookie.getValue())) {
-            return Response.status(Response.Status.UNAUTHORIZED).build();
+            return Response.status(Response.Status.UNAUTHORIZED).build(); // Return 401 Unauthorized Error if the user is not authenticated
         }
 
         String username = tokenStore.get(authCookie.getValue());
         EntityManager em = PersistenceManager.instance().createEntityManager();
         try {
-            List<Booking> bookings = em.createQuery("SELECT b FROM Booking b WHERE b.user.username = :username", Booking.class)
+            List<Booking> bookings = em.createQuery("SELECT b FROM Booking b WHERE b.user.username = :username", Booking.class) // Query database to fetch bookings for the authenticated user
                     .setParameter("username", username)
                     .getResultList();
-            List<BookingDTO> bookingDTOs = bookings.stream()
+            List<BookingDTO> bookingDTOs = bookings.stream() // Convert bookings to DTOs
                     .map(BookingMapper::toDTO)
                     .collect(Collectors.toList());
-            return Response.ok(bookingDTOs).build();
+            return Response.ok(bookingDTOs).build(); // Respond with a successful HTTP status and booking DTOs
         } finally {
-            em.close();
+            em.close(); // Closing EntityManager
         }
     }
 
@@ -230,31 +232,32 @@ public class ConcertResource {
     @Produces(MediaType.APPLICATION_JSON)
     public Response createBooking(BookingRequestDTO bookingRequest, @CookieParam("auth") Cookie authCookie) {
         if (authCookie == null || !tokenStore.containsKey(authCookie.getValue())) {
-            return Response.status(Response.Status.UNAUTHORIZED).build();
+            return Response.status(Response.Status.UNAUTHORIZED).build(); // Return 401 Unauthorized Error if the user is not authenticated
         }
 
         EntityManager em = PersistenceManager.instance().createEntityManager();
         try {
             em.getTransaction().begin();
-            User user = em.createQuery("SELECT u FROM User u WHERE u.username = :username", User.class)
+            User user = em.createQuery("SELECT u FROM User u WHERE u.username = :username", User.class) // Retrieve user based on the token stored in the cookie
                     .setParameter("username", tokenStore.get(authCookie.getValue()))
                     .getSingleResult();
 
-            Concert concert = em.find(Concert.class, bookingRequest.getConcertId());
+            Concert concert = em.find(Concert.class, bookingRequest.getConcertId()); // Find the concert based on the provided ID in the booking request
             if (concert == null || !concert.getDates().contains(bookingRequest.getDate())) {
                 em.getTransaction().rollback();
-                return Response.status(Response.Status.BAD_REQUEST).build();
+                return Response.status(Response.Status.BAD_REQUEST).build(); // Respond with a HTTP 400 Bad Request status
             }
 
-            List<Seat> requestedSeats = em.createQuery("SELECT s FROM Seat s WHERE s.label IN :labels AND s.date = :date", Seat.class)
+            List<Seat> requestedSeats = em.createQuery("SELECT s FROM Seat s WHERE s.label IN :labels AND s.date = :date", Seat.class) // Retrieve requested seats for the booking
                     .setParameter("labels", bookingRequest.getSeatLabels())
                     .setParameter("date", bookingRequest.getDate())
-                    .setLockMode(LockModeType.PESSIMISTIC_WRITE)
+                    .setLockMode(LockModeType.PESSIMISTIC_WRITE) // Set the lock mode to pessimistic write to lock the selected entities for writing
                     .getResultList();
 
+            // Check if the number of requested seats matches the number of provided seat labels
             if (requestedSeats.size() != bookingRequest.getSeatLabels().size()) {
                 em.getTransaction().rollback();
-                return Response.status(Response.Status.BAD_REQUEST).build();
+                return Response.status(Response.Status.BAD_REQUEST).build(); // Return a 400 Bad Request response status
             }
 
             // Check if any of the seats are already booked
@@ -264,17 +267,18 @@ public class ConcertResource {
                 return Response.status(Response.Status.FORBIDDEN).build();  // Return 403 when any seat is already booked
             }
 
+            // Mark requested seats as booked
             requestedSeats.forEach(seat -> seat.setIsBooked(true));
             Booking booking = new Booking(user, concert, bookingRequest.getDate(), requestedSeats);
             em.persist(booking);
             em.getTransaction().commit();
 
-            return Response.status(Response.Status.CREATED).entity(BookingMapper.toDTO(booking)).build();
+            return Response.status(Response.Status.CREATED).entity(BookingMapper.toDTO(booking)).build(); // Return a successful response with the created booking DTO
         } catch (Exception e) {
             em.getTransaction().rollback();
-            return Response.serverError().entity("Error processing booking: " + e.getMessage()).build();
+            return Response.serverError().entity("Error processing booking: " + e.getMessage()).build(); // Return a server error response with an error message if an exception occurs during booking processing
         } finally {
-            em.close();
+            em.close(); // Closing EntityManager
         }
     }
 
@@ -282,6 +286,7 @@ public class ConcertResource {
     @Path("/{id}/seats")
     @GET
     @Produces(MediaType.APPLICATION_JSON)
+    // Retrieving seats for concert on a particular date
     public Response getSeatsForDate(
             @PathParam("id") Long concertId,
             @QueryParam("date") String dateString,
@@ -289,20 +294,21 @@ public class ConcertResource {
         EntityManager em = PersistenceManager.instance().createEntityManager();
         try {
             em.getTransaction().begin();
-            Concert concert = em.find(Concert.class, concertId);
+            Concert concert = em.find(Concert.class, concertId); // Find the concert based on the provided ID
             if (concert == null) {
-                return Response.status(Response.Status.NOT_FOUND).build();
+                return Response.status(Response.Status.NOT_FOUND).build(); // Return a 404 Not Found response status
             }
 
             LocalDateTime date;
             try {
                 date = LocalDateTime.parse(dateString, DateTimeFormatter.ISO_LOCAL_DATE_TIME);
             } catch (DateTimeParseException e) {
-                return Response.status(Response.Status.BAD_REQUEST).entity("Invalid date format").build();
+                return Response.status(Response.Status.BAD_REQUEST).entity("Invalid date format").build(); // Return a 400 Bad Request response status with a message indicating invalid date format
             }
 
 
-            String queryStr = "SELECT s FROM Seat s WHERE s.concert = :concert AND s.date = :date";
+            String queryStr = "SELECT s FROM Seat s WHERE s.concert = :concert AND s.date = :date"; // Constructing JPQL query to retrieve seats for the given concert and date
+            // Add filters based on seat status (booked or unbooked)
             if ("Booked".equalsIgnoreCase(status)) {
                 queryStr += " AND s.isBooked = true";
             } else if ("Unbooked".equalsIgnoreCase(status)) {
@@ -313,7 +319,7 @@ public class ConcertResource {
             query.setParameter("concert", concert);
             query.setParameter("date", date);
 
-            List<SeatDTO> seatDTOs = query.getResultList().stream()
+            List<SeatDTO> seatDTOs = query.getResultList().stream() // Retrieve seat DTOs based on the query result
                     .map(seat -> new SeatDTO(seat.getLabel(), seat.getCost()))
                     .collect(Collectors.toList());
 
@@ -321,9 +327,9 @@ public class ConcertResource {
             return Response.ok(seatDTOs).build();
         } catch (Exception e) {
             em.getTransaction().rollback();
-            return Response.serverError().entity("Internal server error").build();
+            return Response.serverError().entity("Internal server error").build(); // Return a server error response with an error message if an exception occurs during the booking processing
         } finally {
-            em.close();
+            em.close(); // Closing Transaction
         }
     }
 
@@ -338,10 +344,10 @@ public class ConcertResource {
                 DateTimeFormatter formatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
                 date = LocalDateTime.parse(dateString, formatter);
             } catch (DateTimeParseException e) {
-                return Response.status(Response.Status.BAD_REQUEST).entity("Invalid date format").build();
+                return Response.status(Response.Status.BAD_REQUEST).entity("Invalid date format").build(); // Return a 400 Bad Request response status with a message indicating an invalid date format
             }
 
-            String jpql = "SELECT s FROM Seat s WHERE s.date = :date";
+            String jpql = "SELECT s FROM Seat s WHERE s.date = :date"; // Construct JPQL query to retrieve seats based on date
             if (status != null) {
                 switch (status.toLowerCase()) {
                     case "booked":
@@ -354,20 +360,21 @@ public class ConcertResource {
 
                         break;
                     default:
-                        return Response.status(Response.Status.BAD_REQUEST).entity("Invalid status parameter").build();
+                        return Response.status(Response.Status.BAD_REQUEST).entity("Invalid status parameter").build(); // Return a 400 Bad Request response status with a message indicating an invalid status parameter
                 }
             }
 
             TypedQuery<Seat> query = em.createQuery(jpql, Seat.class);
             query.setParameter("date", date);
 
+            // Retrieve seat DTOs based on the query result
             List<SeatDTO> seats = query.getResultList().stream()
                     .map(seat -> new SeatDTO(seat.getLabel(), seat.getCost()))
                     .collect(Collectors.toList());
 
-            return Response.ok(seats).build();
+            return Response.ok(seats).build(); // Return a successful response with the list of seats
         } finally {
-            em.close();
+            em.close(); // Closing Transaction
         }
     }
 
@@ -378,29 +385,28 @@ public class ConcertResource {
     @GET
     @Path("/users/{userId}/reservations")
     @Produces(MediaType.APPLICATION_JSON)
+    // Method to get reservations for a user
     public Response getReservations(@PathParam("userId") Integer userId) {
         EntityManager em = PersistenceManager.instance().createEntityManager();
         try {
             em.getTransaction().begin();
-            User user = em.find(User.class, userId);
+            User user = em.find(User.class, userId); // Find the user based on the userId
             if (user == null) {
-                return Response.status(Response.Status.NOT_FOUND).build();
+                return Response.status(Response.Status.NOT_FOUND).build(); // Return a 404 Error response if user is not found
             }
 
-            Set<Concert> userConcerts = user.getConcerts();
+            Set<Concert> userConcerts = user.getConcerts(); // Retrieve concerts reserved by the user
 
-
+            // Convert user concerts to DTOs
             List<ConcertDTO> userConcertDTOs = userConcerts.stream()
                     .map(ConcertMapper::toDTO)
                     .collect(Collectors.toList());
 
             em.getTransaction().commit();
-            return Response.ok(userConcertDTOs).build();
+            return Response.ok(userConcertDTOs).build(); // Return a success response with the list of concert DTOs associated with the specified user
         } finally {
-            em.close();
+            em.close(); // Closing Transaction
         }
     }
-
-
 
 }
