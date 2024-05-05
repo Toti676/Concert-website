@@ -27,7 +27,7 @@ import static org.junit.Assert.*;
 
 public class ConcertSubscriptionIT {
 
-    private static final String WEB_SERVICE_URI = "http://localhost:10000/services/concert-service";
+    private static final String WEB_SERVICE_URI = "http://localhost:8080/webservice/services/concert-service"; //change this back to "http://localhost:10000/services/concert-service" before submission;
     private Client client;
 
     /**
