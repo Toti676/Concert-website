@@ -388,6 +388,40 @@ public class ConcertResource {
         }
     }
 
+    @POST
+    @Path("/subscribe/concertInfo")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response subscribe(ConcertInfoSubscriptionDTO concertInfo, @CookieParam("auth") Cookie authCookie) {
+        if (authCookie == null || !tokenStore.containsKey(authCookie.getValue())) {
+            return Response.status(Response.Status.UNAUTHORIZED).build();
+        }
+
+        EntityManager em = PersistenceManager.instance().createEntityManager();
+        try {
+            em.getTransaction().begin();
+
+            Concert concert = em.find(Concert.class, concertInfo.getConcertId());
+            if (concert == null || !concert.getDates().contains(concertInfo.getDate())) {
+                em.getTransaction().rollback();
+                return Response.status(Response.Status.BAD_REQUEST).build();
+            }
+
+            // If the concert exists and the date is valid, proceed with the subscription logic
+            // ...
+
+            em.getTransaction().commit();
+            return Response.ok().build(); // Return a success response if the subscription was successful
+        } catch (Exception e) {
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+            return Response.serverError().build(); // Return a server error response if an exception occurred
+        } finally {
+            em.close();
+        }
+    }
+
 
 
 }
